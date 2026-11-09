@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configurateur de Zaproms — Trombinoscope Géant</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-badge">ZAPROMS</span>
+      <h1>Configurateur de Trombinoscope Géant</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btnPresetReadme" class="btn btn-sm" title="194 cm de haut, 225 cm de diagonale (largeur hors-tout ~1139.7 mm)">
+        📐 Cotes 194×Diag 225 cm
+      </button>
+      <button id="btnPresetStep" class="btn btn-sm" title="Recharger les dimensions exactes du fichier premiere_compile_zapromss.step (190 cm haut, 225 cm diag)">
+        ↺ Exemple STEP (170 photos)
+      </button>
+      <button id="btnLoadJson" class="btn btn-sm">📂 Charger JSON</button>
+      <input type="file" id="inputJsonFile" accept=".json" style="display: none;" />
+      <button id="btnSaveJson" class="btn btn-primary btn-sm">💾 Sauvegarder JSON</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Left Sidebar: Parameters -->
+    <aside class="sidebar">
+      <!-- 1. Cadre & Fond -->
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">1. Cadre &amp; Fond (Support)</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group full-width" style="margin-bottom: 4px;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="useDiagConstraint" checked />
+              Piloter la largeur par <strong>Hauteur + Diagonale hors-tout</strong>
+            </label>
+          </div>
+          <div class="form-group" id="groupOuterHeight">
+            <label for="outerHeightInput">Hauteur hors-tout <span class="unit">mm</span></label>
+            <input type="number" id="outerHeightInput" step="10" min="200" value="1900" />
+          </div>
+          <div class="form-group" id="groupOuterDiag">
+            <label for="outerDiagInput">Diagonale hors-tout <span class="unit">mm</span></label>
+            <input type="number" id="outerDiagInput" step="10" min="300" value="2250" />
+          </div>
+          <div class="form-group">
+            <label for="boardWidth">Largeur fond int. <span class="unit">mm</span></label>
+            <input type="number" id="boardWidth" step="0.1" min="100" value="1005.2" />
+          </div>
+          <div class="form-group">
+            <label for="boardHeight">Hauteur fond int. <span class="unit">mm</span></label>
+            <input type="number" id="boardHeight" step="1" min="100" value="1700" />
+          </div>
+          <div class="form-group">
+            <label for="frameBorder">Largeur du cadre <span class="unit">mm</span></label>
+            <input type="number" id="frameBorder" step="1" min="0" value="100" />
+          </div>
+          <div class="form-group">
+            <label for="frameDepth">Épaisseur cadre / fond <span class="unit">mm</span></label>
+            <div class="form-grid" style="gap:4px;">
+              <input type="number" id="frameDepth" step="1" min="1" value="30" title="Épaisseur du cadre (mm)" />
+              <input type="number" id="boardDepth" step="0.5" min="1" value="5" title="Épaisseur de la plaque de fond (mm)" />
+            </div>
+          </div>
+          <div class="form-group full-width">
+            <label for="headerTitle">Texte / Bandeau supérieur (aperçu)</label>
+            <input type="text" id="headerTitle" placeholder="Ex: ZAPROMS 224..." value="ZAPROMS" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Photo Centrale (Promo) -->
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">2. Photo Centrale (Promotion)</span>
+          <button id="btnCenterPromo" class="btn btn-sm" title="Aligner X=0 pour garantir la symétrie">Centrer X=0</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="centerWidth">Largeur <span class="unit">mm</span></label>
+            <input type="number" id="centerWidth" step="1" min="10" value="300" />
+          </div>
+          <div class="form-group">
+            <label for="centerHeight">Hauteur <span class="unit">mm</span></label>
+            <input type="number" id="centerHeight" step="1" min="10" value="200" />
+          </div>
+          <div class="form-group">
+            <label for="centerX">Position X (centre) <span class="unit">mm</span></label>
+            <input type="number" id="centerX" step="5" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="centerZ">Position Z/Y (centre) <span class="unit">mm</span></label>
+            <input type="number" id="centerZ" step="5" value="-50" />
+          </div>
+          <div class="form-group">
+            <label for="centerMarginX">Marge exclusion X <span class="unit">mm</span></label>
+            <input type="number" id="centerMarginX" step="1" min="0" value="20" />
+          </div>
+          <div class="form-group">
+            <label for="centerMarginZ">Marge exclusion Z/Y <span class="unit">mm</span></label>
+            <input type="number" id="centerMarginZ" step="1" min="0" value="20" />
+          </div>
+          <div class="form-group full-width">
+            <label for="inputCenterImg">Image de promo (aperçu optionnel)</label>
+            <input type="file" id="inputCenterImg" accept="image/*" style="font-size: 0.74rem; color: var(--text-muted);" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Petites Photos & Grille -->
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">3. Petites Photos (Pair &amp; Impair)</span>
+          <button id="btnAutoFit" class="btn btn-sm" title="Calculer automatiquement une grille symétrique pour le nombre de photos souhaité">✨ Auto-Grille</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="targetCount">
+              <span>Nombre de petites photos (pair ou impair)</span>
+              <span id="parityBadge" class="unit" style="color: var(--accent); font-weight: 600;">170 (Pair)</span>
+            </label>
+            <div style="display:flex; gap:6px;">
+              <button id="btnCountMinus" class="btn btn-sm" title="-1 photo">−1</button>
+              <input type="number" id="targetCount" step="1" min="1" max="2000" value="170" />
+              <button id="btnCountPlus" class="btn btn-sm" title="+1 photo">+1</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="photoWidth">Largeur photo <span class="unit">mm</span></label>
+            <input type="number" id="photoWidth" step="1" min="5" value="50" />
+          </div>
+          <div class="form-group">
+            <label for="photoHeight">Hauteur photo <span class="unit">mm</span></label>
+            <input type="number" id="photoHeight" step="1" min="5" value="70" />
+          </div>
+          <div class="form-group">
+            <label for="gridCols">Colonnes <span class="unit">nb</span></label>
+            <input type="number" id="gridCols" step="1" min="1" max="100" value="12" />
+          </div>
+          <div class="form-group">
+            <label for="gridRows">Lignes <span class="unit">nb</span></label>
+            <input type="number" id="gridRows" step="1" min="1" max="100" value="16" />
+          </div>
+          <div class="form-group">
+            <label for="gapX">Écart horiz. (X) <span class="unit">mm</span></label>
+            <input type="number" id="gapX" step="0.5" min="0" value="20" />
+          </div>
+          <div class="form-group">
+            <label for="gapZ">Écart vert. (Z/Y) <span class="unit">mm</span></label>
+            <input type="number" id="gapZ" step="0.5" min="0" value="20" />
+          </div>
+          <div class="form-group">
+            <label for="gridOffsetX">Décalage grille X <span class="unit">mm</span></label>
+            <input type="number" id="gridOffsetX" step="5" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="gridOffsetZ">Décalage grille Z/Y <span class="unit">mm</span></label>
+            <input type="number" id="gridOffsetZ" step="5" value="-90" />
+          </div>
+          <div class="form-group full-width">
+            <label for="lastRowAlign">Mode de symétrie &amp; nombres impairs (lignes incomplètes)</label>
+            <select id="lastRowAlign">
+              <option value="sym_center" selected>Symétrique centré (demi-pas auto si impair/pair différent)</option>
+              <option value="sym_spread">Symétrique étiré (réparti sur toute la largeur de ligne)</option>
+              <option value="sym_top_bottom">Symétrique réparti Haut &amp; Bas (1ère et dernière lignes)</option>
+              <option value="sym_gap_center">Grille stricte avec vide central (si parité compatible)</option>
+              <option value="grid_center">Grille stricte (sans décalage demi-pas)</option>
+              <option value="full">Remplir toute la grille (ignorer la limite)</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label class="checkbox-row" style="margin:2px 0;">
+              <input type="checkbox" id="chkMirrorClick" checked />
+              Clic manuel symétrique (activer/désactiver aussi la case miroir G/D)
+            </label>
+          </div>
+          <div class="form-group full-width">
+            <button id="btnResetOverrides" class="btn btn-sm" style="width:100%; justify-content:center;">
+              Réinitialiser les clics manuels (0 modification)
+            </button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Viewport -->
+    <section class="viewport-container">
+      <div class="viewport-toolbar">
+        <div class="toolbar-group">
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="chkShowDims" checked /> Cotes (mm)
+          </label>
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="chkShowAxes" checked /> Axes CAO (0,0)
+          </label>
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="chkShowNumbers" checked /> N° Photos
+          </label>
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="chkShowExclusion" checked /> Zone d'exclusion
+          </label>
+        </div>
+        <div class="toolbar-group">
+          <button id="btnZoomOut" class="btn btn-sm" title="Dézoomer">−</button>
+          <span id="zoomLabel" style="min-width: 48px; text-align: center;">100%</span>
+          <button id="btnZoomIn" class="btn btn-sm" title="Zoomer">+</button>
+          <button id="btnZoomFit" class="btn btn-sm" title="Ajuster à l'écran">Ajuster</button>
+        </div>
+      </div>
+
+      <div id="canvasWrapper" class="canvas-wrapper">
+        <svg id="previewSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div id="cellTooltip" class="cell-tooltip">
+        Survolez une photo pour voir ses coordonnées (X, Z) • Cliquez sur une case pour l'activer/désactiver • Glissez la photo centrale pour la déplacer.
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Diagnostics & Exports -->
+    <aside class="sidebar-right">
+      <div id="statusBanner" class="status-banner status-ok">
+        Configuration valide : 170 / 170 photos placées.
+      </div>
+
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">Diagnostic &amp; Symétrie</span>
+        </div>
+        <div class="stats-list">
+          <div class="stat-item">
+            <span class="stat-label">Symétrie Gauche / Droite</span>
+            <span id="statSymmetry" class="stat-value" style="color: var(--success);">100% Symétrique ✓</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Dimensions hors-tout</span>
+            <span id="statOuterSize" class="stat-value">1205.2 × 1900.0 mm</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Diagonale hors-tout</span>
+            <span id="statOuterDiag" class="stat-value">2250.0 mm (225.0 cm)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Surface intérieure (Fond)</span>
+            <span id="statInnerSize" class="stat-value">1005.2 × 1700.0 mm</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Pas de grille (X × Z)</span>
+            <span id="statGridStep" class="stat-value">70.0 × 90.0 mm</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Capacité nette dispo.</span>
+            <span id="statAvailable" class="stat-value">174 places (18 exclues)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Photos actives placées</span>
+            <span id="statPlaced" class="stat-value" style="color: var(--accent);">170 / 170 (Pair)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Dernière ligne</span>
+            <span id="statLastRowInfo" class="stat-value">8 photos centrées</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Marge Gauche / Droite</span>
+            <span id="statMarginsLR" class="stat-value">92.6 / 92.6 mm</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Marge Haut / Bas</span>
+            <span id="statMarginsTB" class="stat-value">230.0 / 50.0 mm</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">Exports &amp; Fichiers</span>
+        </div>
+        <div class="export-stack">
+          <button id="btnExportCsv" class="btn btn-primary">
+            📊 Exporter les positions (CSV)
+          </button>
+          <button id="btnExportSvg" class="btn">
+            📐 Exporter Plan 2D coté (SVG)
+          </button>
+          <button id="btnExportStep" class="btn">
+            🧊 Exporter Modèle 3D (.STEP)
+          </button>
+        </div>
+      </section>
+
+      <div class="hint-box">
+        <strong>Gestion des nombres impairs &amp; Symétrie :</strong><br />
+        • Si une ligne comporte un nombre <strong>impair</strong> de photos sur une grille à colonnes <strong>paires</strong> (ou inversement), le mode <em>Symétrique centré</em> décale automatiquement cette ligne d'un <strong>demi-pas (1/2 colonne)</strong> pour placer une photo pile sur l'axe <code>X = 0</code> et conserver une symétrie G/D parfaite.<br />
+        • Vous pouvez aussi choisir <em>Symétrique étiré</em> ou <em>Symétrique Haut &amp; Bas</em>.
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
