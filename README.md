@@ -13,3 +13,5 @@ le zaprom'ss doit mesurer 194cm de haut et 225 en diagonale
 la largeur du cadre est paramétrable
 
 le zaprom'ss doit etre symmétrique
+
+https://github.com/Heorty/repartition-zapromss-225.git
