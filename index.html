@@ -68,8 +68,44 @@
             </div>
           </div>
           <div class="form-group full-width">
-            <label for="headerTitle">Texte / Bandeau supérieur (aperçu)</label>
+            <label for="headerTitle">Bandeau / Titre supérieur (Haut)</label>
             <input type="text" id="headerTitle" placeholder="Ex: ZAPROMS 224..." value="ZAPROMS" />
+          </div>
+          <div class="form-group full-width">
+            <label for="footerQuote">Slogan / Citation / Devise (Bas)</label>
+            <input type="text" id="footerQuote" placeholder="Ex: « Un pour tous, tous pour la promo ! »" value="" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Marges Intérieures & Zones Textes -->
+      <section class="section-card">
+        <div class="section-header">
+          <span class="section-title">Marges Intérieures (Réservations)</span>
+          <button id="btnCenterMargins" class="btn btn-sm" title="Équilibrer les marges G/D et Haut/Bas">Équilibrer</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="innerMarginTop">Marge Haut (Titre) <span class="unit">mm</span></label>
+            <input type="number" id="innerMarginTop" step="5" min="0" value="180" />
+          </div>
+          <div class="form-group">
+            <label for="innerMarginBottom">Marge Bas (Slogan) <span class="unit">mm</span></label>
+            <input type="number" id="innerMarginBottom" step="5" min="0" value="80" />
+          </div>
+          <div class="form-group">
+            <label for="innerMarginLeft">Marge Gauche <span class="unit">mm</span></label>
+            <input type="number" id="innerMarginLeft" step="5" min="0" value="40" />
+          </div>
+          <div class="form-group">
+            <label for="innerMarginRight">Marge Droite <span class="unit">mm</span></label>
+            <input type="number" id="innerMarginRight" step="5" min="0" value="40" />
+          </div>
+          <div class="form-group full-width">
+            <label class="checkbox-row" style="margin:2px 0;">
+              <input type="checkbox" id="chkShowMarginGuides" checked />
+              Afficher les zones de réservation / marges sur l'aperçu
+            </label>
           </div>
         </div>
       </section>
@@ -203,6 +239,9 @@
           </label>
           <label class="checkbox-row" style="margin:0;">
             <input type="checkbox" id="chkShowExclusion" checked /> Zone d'exclusion
+          </label>
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="chkShowMarginsToolbar" checked /> Marges
           </label>
         </div>
         <div class="toolbar-group">

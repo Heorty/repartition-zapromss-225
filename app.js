@@ -11,6 +11,11 @@ const STEP_PRESET = {
   frameDepth: 30.0,
   boardDepth: 5.0,
   headerTitle: "ZAPROMS",
+  footerQuote: "« Unis par la même promo, gravés pour toujours »",
+  innerMarginTop: 180.0,
+  innerMarginBottom: 80.0,
+  innerMarginLeft: 40.0,
+  innerMarginRight: 40.0,
   centerWidth: 300.0,
   centerHeight: 200.0,
   centerX: 0.0,
@@ -38,6 +43,10 @@ const README_PRESET = {
   boardWidth: Number((Math.sqrt(2250 * 2250 - 1940 * 1940) - 200).toFixed(1)), // 939.7 mm int (1139.7 mm ext)
   boardHeight: 1740.0,
   frameBorder: 100.0,
+  innerMarginTop: 180.0,
+  innerMarginBottom: 80.0,
+  innerMarginLeft: 40.0,
+  innerMarginRight: 40.0,
   gridCols: 12,
   gridRows: 16,
   gapX: 18.0,
@@ -57,6 +66,7 @@ let viewState = {
   showAxes: true,
   showNumbers: true,
   showExclusion: true,
+  showMargins: true,
   mirrorClick: true
 };
 
@@ -69,7 +79,9 @@ const tooltipEl = document.getElementById("cellTooltip");
 
 const INPUT_IDS = [
   "outerHeightInput", "outerDiagInput",
-  "boardWidth", "boardHeight", "frameBorder", "frameDepth", "boardDepth", "headerTitle",
+  "boardWidth", "boardHeight", "frameBorder", "frameDepth", "boardDepth",
+  "headerTitle", "footerQuote",
+  "innerMarginTop", "innerMarginBottom", "innerMarginLeft", "innerMarginRight",
   "centerWidth", "centerHeight", "centerX", "centerZ", "centerMarginX", "centerMarginZ",
   "targetCount", "photoWidth", "photoHeight", "gridCols", "gridRows",
   "gapX", "gapZ", "gridOffsetX", "gridOffsetZ", "lastRowAlign"
@@ -175,6 +187,19 @@ function computeLayout(cfg) {
   const gridSpanX = (cols - 1) * stepX + cfg.photoWidth;
   const gridSpanZ = (rows - 1) * stepZ + cfg.photoHeight;
 
+  const bw = cfg.boardWidth;
+  const bh = cfg.boardHeight;
+  const mt = Math.max(0, Number(cfg.innerMarginTop) || 0);
+  const mb = Math.max(0, Number(cfg.innerMarginBottom) || 0);
+  const ml = Math.max(0, Number(cfg.innerMarginLeft) || 0);
+  const mr = Math.max(0, Number(cfg.innerMarginRight) || 0);
+
+  // Zone utile pour les photos (dans le repère CAO où Z pointe vers le haut)
+  const zoneMinX = -bw / 2 + ml;
+  const zoneMaxX = bw / 2 - mr;
+  const zoneMinZ = -bh / 2 + mb;
+  const zoneMaxZ = bh / 2 - mt;
+
   // Boîte d'exclusion de la photo centrale (repère CAO: X vers la droite, Z vers le haut)
   const exclMinX = cfg.centerX - cfg.centerWidth / 2 - cfg.centerMarginX;
   const exclMaxX = cfg.centerX + cfg.centerWidth / 2 + cfg.centerMarginX;
@@ -221,6 +246,7 @@ function computeLayout(cfg) {
         maxZ: Number(pMaxZ.toFixed(2)),
         overlapsCenter,
         outOfBoard: false,
+        encroachesMargin: false,
         active: false,
         manual: false,
         shiftedOdd: false,
@@ -377,6 +403,7 @@ function computeLayout(cfg) {
   // 4. Vérification des débordements, numérotation et bornes
   let activeCount = 0;
   let outOfBoundsCount = 0;
+  let encroachesMarginCount = 0;
   let overlapCenterActiveCount = 0;
   let minActiveX = Infinity, maxActiveX = -Infinity;
   let minActiveZ = Infinity, maxActiveZ = -Infinity;
@@ -389,11 +416,18 @@ function computeLayout(cfg) {
       cell.minZ < -cfg.boardHeight / 2 - 1e-4 ||
       cell.maxZ > cfg.boardHeight / 2 + 1e-4;
 
+    cell.encroachesMargin =
+      cell.minX < zoneMinX - 1e-4 ||
+      cell.maxX > zoneMaxX + 1e-4 ||
+      cell.minZ < zoneMinZ - 1e-4 ||
+      cell.maxZ > zoneMaxZ + 1e-4;
+
     if (cell.active) {
       activeCount++;
       cell.photoIndex = activeCount;
       activeCellsList.push(cell);
       if (cell.outOfBoard) outOfBoundsCount++;
+      if (cell.encroachesMargin) encroachesMarginCount++;
       if (cell.overlapsCenter) overlapCenterActiveCount++;
       if (cell.minX < minActiveX) minActiveX = cell.minX;
       if (cell.maxX > maxActiveX) maxActiveX = cell.maxX;
@@ -427,6 +461,14 @@ function computeLayout(cfg) {
     outerWidth,
     outerHeight,
     outerDiag,
+    zoneMinX,
+    zoneMaxX,
+    zoneMinZ,
+    zoneMaxZ,
+    mt,
+    mb,
+    ml,
+    mr,
     stepX,
     stepZ,
     cols,
@@ -442,6 +484,7 @@ function computeLayout(cfg) {
     totalAvailable,
     activeCount,
     outOfBoundsCount,
+    encroachesMarginCount,
     overlapCenterActiveCount,
     centerOutOfBoard,
     minActiveX,
@@ -534,6 +577,9 @@ function updateStatsUI(layout) {
     banner.textContent = layout.centerOutOfBoard
       ? "Attention : La photo centrale dépasse du cadre intérieur !"
       : `Attention : ${layout.outOfBoundsCount} petite(s) photo(s) dépassent du cadre intérieur ! Réduisez l'écart ou la largeur des photos.`;
+  } else if (layout.encroachesMarginCount > 0) {
+    banner.classList.add("status-warn");
+    banner.textContent = `Information : ${layout.encroachesMarginCount} photo(s) empiètent sur les marges de réservation définies (Titre ou Slogan). Ajustez le décalage de grille ou réduisez les marges.`;
   } else if (layout.overlapCenterActiveCount > 0) {
     banner.classList.add("status-warn");
     banner.textContent = `Attention : ${layout.overlapCenterActiveCount} case(s) forcée(s) manuellement chevauchent la zone centrale.`;
@@ -612,6 +658,53 @@ function renderSVG(layout, forExport = false) {
           fill="#111827" stroke="#94a3b8" stroke-width="2.5" />
   `);
 
+  // 2b. Zones de réservation des marges intérieures (Titre haut, Slogan bas, marges G/D)
+  if (viewState.showMargins) {
+    const { mt, mb, ml, mr, zoneMinX, zoneMaxX, zoneMinZ, zoneMaxZ } = layout;
+
+    // Bandeau supérieur (Titre)
+    if (mt > 0) {
+      parts.push(`
+        <rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${mt}"
+              fill="rgba(56, 189, 248, 0.05)" stroke="rgba(56, 189, 248, 0.35)"
+              stroke-width="1.5" stroke-dasharray="6,4" pointer-events="none" />
+        <text x="0" y="${-bh / 2 + 18}" text-anchor="middle" fill="#38bdf8"
+              font-size="13" font-weight="600" letter-spacing="1" opacity="0.75" pointer-events="none">
+          ZONE TITRE (${Math.round(mt)} mm)
+        </text>
+      `);
+    }
+
+    // Bandeau inférieur (Slogan / Citation)
+    if (mb > 0) {
+      parts.push(`
+        <rect x="${-bw / 2}" y="${bh / 2 - mb}" width="${bw}" height="${mb}"
+              fill="rgba(167, 139, 250, 0.05)" stroke="rgba(167, 139, 250, 0.35)"
+              stroke-width="1.5" stroke-dasharray="6,4" pointer-events="none" />
+        <text x="0" y="${bh / 2 - mb + 18}" text-anchor="middle" fill="#a78bfa"
+              font-size="13" font-weight="600" letter-spacing="1" opacity="0.75" pointer-events="none">
+          ZONE SLOGAN / CITATION (${Math.round(mb)} mm)
+        </text>
+      `);
+    }
+
+    // Marges latérales (Gauche / Droite)
+    if (ml > 0) {
+      parts.push(`
+        <rect x="${-bw / 2}" y="${-bh / 2 + mt}" width="${ml}" height="${Math.max(0, bh - mt - mb)}"
+              fill="rgba(148, 163, 184, 0.03)" stroke="rgba(148, 163, 184, 0.2)"
+              stroke-width="1" stroke-dasharray="4,4" pointer-events="none" />
+      `);
+    }
+    if (mr > 0) {
+      parts.push(`
+        <rect x="${bw / 2 - mr}" y="${-bh / 2 + mt}" width="${mr}" height="${Math.max(0, bh - mt - mb)}"
+              fill="rgba(148, 163, 184, 0.03)" stroke="rgba(148, 163, 184, 0.2)"
+              stroke-width="1" stroke-dasharray="4,4" pointer-events="none" />
+      `);
+    }
+  }
+
   // 3. Axes CAO (0,0) et axe de symétrie vertical
   if (viewState.showAxes) {
     parts.push(`
@@ -624,15 +717,27 @@ function renderSVG(layout, forExport = false) {
     `);
   }
 
-  // 4. Texte d'en-tête
+  // 4. Texte d'en-tête (Titre Zaproms dans la marge supérieure)
   if (state.headerTitle && state.headerTitle.trim() !== "") {
-    const topSpace = layout.marginTop;
-    const titleY = -bh / 2 + Math.max(45, topSpace / 2 + 12);
-    const fontSize = Math.min(90, Math.max(28, topSpace * 0.42));
+    const topMargin = Math.max(layout.mt, layout.marginTop);
+    const titleY = -bh / 2 + topMargin / 2 + 5;
+    const fontSize = Math.min(80, Math.max(24, topMargin * 0.42));
     parts.push(`
       <text x="0" y="${titleY}" text-anchor="middle" dominant-baseline="middle"
-            fill="rgba(248, 250, 252, 0.22)" font-size="${fontSize}" font-weight="800"
-            letter-spacing="8" pointer-events="none">${escapeXml(state.headerTitle)}</text>
+            fill="rgba(248, 250, 252, 0.85)" font-size="${fontSize}" font-weight="800"
+            letter-spacing="6" pointer-events="none">${escapeXml(state.headerTitle)}</text>
+    `);
+  }
+
+  // 4b. Slogan / Citation dans la marge inférieure
+  if (state.footerQuote && state.footerQuote.trim() !== "") {
+    const botMargin = Math.max(layout.mb, layout.marginBottom);
+    const quoteY = bh / 2 - botMargin / 2 + 3;
+    const quoteSize = Math.min(36, Math.max(16, botMargin * 0.32));
+    parts.push(`
+      <text x="0" y="${quoteY}" text-anchor="middle" dominant-baseline="middle"
+            fill="rgba(186, 230, 253, 0.85)" font-size="${quoteSize}" font-style="italic"
+            font-weight="500" letter-spacing="1" pointer-events="none">${escapeXml(state.footerQuote)}</text>
     `);
   }
 
@@ -663,6 +768,9 @@ function renderSVG(layout, forExport = false) {
         stroke = "#ef4444";
       } else if (cell.overlapsCenter) {
         fill = "rgba(245, 158, 11, 0.35)";
+        stroke = "#f59e0b";
+      } else if (cell.encroachesMargin) {
+        fill = "rgba(245, 158, 11, 0.22)";
         stroke = "#f59e0b";
       } else if (cell.manual) {
         stroke = "#22c55e";
@@ -939,10 +1047,16 @@ function setZoom(newZoom) {
 }
 
 // Auto-Grille : Trouve la meilleure grille symétrique pour le nombre de photos (pair ou impair)
+// en tenant compte des marges intérieures (Titre, Slogan, marges latérales)
 function autoFitGrid() {
   const target = Math.max(1, Math.round(state.targetCount));
-  const usableW = state.boardWidth - 60;
-  const usableH = state.boardHeight - 140;
+  const mt = Math.max(0, Number(state.innerMarginTop) || 0);
+  const mb = Math.max(0, Number(state.innerMarginBottom) || 0);
+  const ml = Math.max(0, Number(state.innerMarginLeft) || 0);
+  const mr = Math.max(0, Number(state.innerMarginRight) || 0);
+
+  const usableW = state.boardWidth - ml - mr;
+  const usableH = state.boardHeight - mt - mb;
 
   let bestCandidate = null;
 
@@ -956,10 +1070,15 @@ function autoFitGrid() {
       if (maxGapZ < 4) continue;
       const gapZ = Math.min(35, Math.max(6, Math.round(maxGapZ)));
 
+      // Centrage vertical de la grille dans la zone disponible entre marge haut et marge bas
+      // Le centre de la zone disponible est à: Z_center = ( (bh/2 - mt) + (-bh/2 + mb) ) / 2 = (mb - mt) / 2
+      const idealOffsetZ = (mb - mt) / 2;
+
       const candidateCfg = {
         ...state,
         centerX: 0,
         gridOffsetX: 0,
+        gridOffsetZ: Math.round(idealOffsetZ),
         gridCols: cols,
         gridRows: rows,
         gapX,
@@ -967,13 +1086,13 @@ function autoFitGrid() {
         manualOverrides: {}
       };
       const sim = computeLayout(candidateCfg);
-      if (sim.totalAvailable >= target && sim.outOfBoundsCount === 0 && sim.symmetryCheck.symmetric) {
+      if (sim.totalAvailable >= target && sim.outOfBoundsCount === 0 && sim.encroachesMarginCount === 0 && sim.symmetryCheck.symmetric) {
         const leftover = sim.totalAvailable - target;
         const aspectDiff = Math.abs(gapX - gapZ);
         // Privilégier le moins de places vides possible et un écart X/Z équilibré
         const score = leftover * 12 + aspectDiff;
         if (!bestCandidate || score < bestCandidate.score) {
-          bestCandidate = { cols, rows, gapX, gapZ, score };
+          bestCandidate = { cols, rows, gapX, gapZ, gridOffsetZ: Math.round(idealOffsetZ), score };
         }
       }
     }
@@ -982,6 +1101,7 @@ function autoFitGrid() {
   if (bestCandidate) {
     state.centerX = 0;
     state.gridOffsetX = 0;
+    state.gridOffsetZ = bestCandidate.gridOffsetZ;
     state.gridCols = bestCandidate.cols;
     state.gridRows = bestCandidate.rows;
     state.gapX = bestCandidate.gapX;
@@ -990,7 +1110,7 @@ function autoFitGrid() {
     syncInputsFromState();
     refreshAll();
   } else {
-    alert("Impossible de faire rentrer ce nombre de photos avec ces dimensions. Essayez de réduire la taille des petites photos ou les marges.");
+    alert("Impossible de faire rentrer ce nombre de photos avec ces marges et dimensions. Essayez de réduire la taille des photos ou les marges.");
   }
 }
 
@@ -1221,6 +1341,18 @@ document.getElementById("btnCenterPromo").addEventListener("click", () => {
   refreshAll();
 });
 
+const btnCenterMargins = document.getElementById("btnCenterMargins");
+if (btnCenterMargins) {
+  btnCenterMargins.addEventListener("click", () => {
+    // Équilibrer les marges latérales à la moyenne
+    const avgSide = Math.round(((Number(state.innerMarginLeft) || 0) + (Number(state.innerMarginRight) || 0)) / 2);
+    state.innerMarginLeft = avgSide;
+    state.innerMarginRight = avgSide;
+    syncInputsFromState();
+    refreshAll();
+  });
+}
+
 document.getElementById("btnAutoFit").addEventListener("click", autoFitGrid);
 
 document.getElementById("btnResetOverrides").addEventListener("click", () => {
@@ -1232,6 +1364,25 @@ document.getElementById("btnResetOverrides").addEventListener("click", () => {
 document.getElementById("chkMirrorClick").addEventListener("change", (e) => {
   viewState.mirrorClick = e.target.checked;
 });
+
+const chkShowMarginGuides = document.getElementById("chkShowMarginGuides");
+if (chkShowMarginGuides) {
+  chkShowMarginGuides.addEventListener("change", (e) => {
+    viewState.showMargins = e.target.checked;
+    const toolbarChk = document.getElementById("chkShowMarginsToolbar");
+    if (toolbarChk) toolbarChk.checked = e.target.checked;
+    refreshAll();
+  });
+}
+
+const chkShowMarginsToolbar = document.getElementById("chkShowMarginsToolbar");
+if (chkShowMarginsToolbar) {
+  chkShowMarginsToolbar.addEventListener("change", (e) => {
+    viewState.showMargins = e.target.checked;
+    if (chkShowMarginGuides) chkShowMarginGuides.checked = e.target.checked;
+    refreshAll();
+  });
+}
 
 document.getElementById("chkShowDims").addEventListener("change", (e) => {
   viewState.showDims = e.target.checked;
