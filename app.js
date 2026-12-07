@@ -579,7 +579,7 @@ function updateStatsUI(layout) {
       : `Attention : ${layout.outOfBoundsCount} petite(s) photo(s) dépassent du cadre intérieur ! Réduisez l'écart ou la largeur des photos.`;
   } else if (layout.encroachesMarginCount > 0) {
     banner.classList.add("status-warn");
-    banner.textContent = `Information : ${layout.encroachesMarginCount} photo(s) empiètent sur les marges de réservation définies (Titre ou Slogan). Ajustez le décalage de grille ou réduisez les marges.`;
+    banner.textContent = `Information : ${layout.encroachesMarginCount} photo(s) empiètent sur les marges de réservation définies (Haut, Bas, Gauche ou Droite). Ajustez le décalage de grille ou réduisez les marges.`;
   } else if (layout.overlapCenterActiveCount > 0) {
     banner.classList.add("status-warn");
     banner.textContent = `Attention : ${layout.overlapCenterActiveCount} case(s) forcée(s) manuellement chevauchent la zone centrale.`;
@@ -670,12 +670,12 @@ function renderSVG(layout, forExport = false) {
               stroke-width="1.5" stroke-dasharray="6,4" pointer-events="none" />
         <text x="0" y="${-bh / 2 + 18}" text-anchor="middle" fill="#38bdf8"
               font-size="13" font-weight="600" letter-spacing="1" opacity="0.75" pointer-events="none">
-          ZONE TITRE (${Math.round(mt)} mm)
+          ZONE BANDEAU / TITRE &amp; CITATION (${Math.round(mt)} mm)
         </text>
       `);
     }
 
-    // Bandeau inférieur (Slogan / Citation)
+    // Marge inférieure
     if (mb > 0) {
       parts.push(`
         <rect x="${-bw / 2}" y="${bh / 2 - mb}" width="${bw}" height="${mb}"
@@ -683,7 +683,7 @@ function renderSVG(layout, forExport = false) {
               stroke-width="1.5" stroke-dasharray="6,4" pointer-events="none" />
         <text x="0" y="${bh / 2 - mb + 18}" text-anchor="middle" fill="#a78bfa"
               font-size="13" font-weight="600" letter-spacing="1" opacity="0.75" pointer-events="none">
-          ZONE SLOGAN / CITATION (${Math.round(mb)} mm)
+          MARGE BAS (${Math.round(mb)} mm)
         </text>
       `);
     }
@@ -717,28 +717,34 @@ function renderSVG(layout, forExport = false) {
     `);
   }
 
-  // 4. Texte d'en-tête (Titre Zaproms dans la marge supérieure)
-  if (state.headerTitle && state.headerTitle.trim() !== "") {
+  // 4. Texte d'en-tête (Bandeau supérieur) et citation juste en dessous
+  const hasHeaderTitle = Boolean(state.headerTitle && state.headerTitle.trim() !== "");
+  const hasQuote = Boolean(state.footerQuote && state.footerQuote.trim() !== "");
+  if (hasHeaderTitle || hasQuote) {
     const topMargin = Math.max(layout.mt, layout.marginTop);
-    const titleY = -bh / 2 + topMargin / 2 + 5;
-    const fontSize = Math.min(80, Math.max(24, topMargin * 0.42));
-    parts.push(`
-      <text x="0" y="${titleY}" text-anchor="middle" dominant-baseline="middle"
-            fill="rgba(248, 250, 252, 0.85)" font-size="${fontSize}" font-weight="800"
-            letter-spacing="6" pointer-events="none">${escapeXml(state.headerTitle)}</text>
-    `);
-  }
+    if (hasHeaderTitle) {
+      const titleY = hasQuote ? -bh / 2 + topMargin * 0.38 : -bh / 2 + topMargin / 2 + 5;
+      const fontSize = hasQuote
+        ? Math.min(72, Math.max(24, topMargin * 0.34))
+        : Math.min(80, Math.max(24, topMargin * 0.42));
+      parts.push(`
+        <text x="0" y="${titleY}" text-anchor="middle" dominant-baseline="middle"
+              fill="rgba(248, 250, 252, 0.85)" font-size="${fontSize}" font-weight="800"
+              letter-spacing="6" pointer-events="none">${escapeXml(state.headerTitle)}</text>
+      `);
+    }
 
-  // 4b. Slogan / Citation dans la marge inférieure
-  if (state.footerQuote && state.footerQuote.trim() !== "") {
-    const botMargin = Math.max(layout.mb, layout.marginBottom);
-    const quoteY = bh / 2 - botMargin / 2 + 3;
-    const quoteSize = Math.min(36, Math.max(16, botMargin * 0.32));
-    parts.push(`
-      <text x="0" y="${quoteY}" text-anchor="middle" dominant-baseline="middle"
-            fill="rgba(186, 230, 253, 0.85)" font-size="${quoteSize}" font-style="italic"
-            font-weight="500" letter-spacing="1" pointer-events="none">${escapeXml(state.footerQuote)}</text>
-    `);
+    if (hasQuote) {
+      const quoteY = hasHeaderTitle ? -bh / 2 + topMargin * 0.76 : -bh / 2 + topMargin / 2 + 3;
+      const quoteSize = hasHeaderTitle
+        ? Math.min(32, Math.max(14, topMargin * 0.14))
+        : Math.min(36, Math.max(16, topMargin * 0.22));
+      parts.push(`
+        <text x="0" y="${quoteY}" text-anchor="middle" dominant-baseline="middle"
+              fill="rgba(186, 230, 253, 0.85)" font-size="${quoteSize}" font-style="italic"
+              font-weight="500" letter-spacing="1" pointer-events="none">${escapeXml(state.footerQuote)}</text>
+      `);
+    }
   }
 
   // 5. Zone d'exclusion autour de la photo centrale
